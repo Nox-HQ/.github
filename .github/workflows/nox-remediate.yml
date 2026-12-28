@@ -66,6 +66,12 @@ on:
         description: "Command run after applying upgrades. Empty skips verification."
         type: string
         default: "go test ./... -count=1"
+      auto-merge:
+        description: >-
+          Merge the pull request once its checks pass. With false the run only
+          proposes: it opens the pull request and stops, and a person merges.
+        type: boolean
+        default: true
     secrets:
       # nox:ignore IAC-351 -- declares a secret INPUT; the value is never in this file
       NOX_TOKEN:
@@ -251,6 +257,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.NOX_TOKEN || github.token }}
           CONTENT_FIXES: ${{ inputs.content-fixes }}
+          AUTO_MERGE: ${{ inputs.auto-merge }}
         run: |
           set -euo pipefail
           if git diff --quiet && git diff --cached --quiet; then
@@ -331,6 +338,11 @@ jobs:
             --title "$title" \
             --body "$body" \
             --label dependencies)"
+
+          if [ "$AUTO_MERGE" != "true" ]; then
+            echo "nox: opened ${url}; auto-merge is off, so a person merges it."
+            exit 0
+          fi
 
           # Land it. Without this the workflow opened a PR and stopped, and
           # nothing downstream ever merged one: on 2026-08-02 all 15 open
